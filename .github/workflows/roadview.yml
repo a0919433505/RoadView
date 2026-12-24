@@ -1,0 +1,492 @@
+name: RoadView Unsigned IPA
+'on':
+  push:
+    paths:
+      - '.github/workflows/roadview.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Prepare local source (no Apple credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p App Reader
+          cat > web.part <<'PART'
+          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
+          PART
+      - name: Prepare reader extension and project
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'STATIC_PAGE'
+          import zlib,base64
+          from pathlib import Path
+          Path('App/index.html').write_bytes(zlib.decompress(base64.b64decode(Path('web.part').read_text()+'''
+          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
+          ''')))
+          STATIC_PAGE
+          cat > Reader/Info.plist <<'SOURCE_END'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+          	<key>CFBundleDisplayName</key>
+          	<string>路單辨識</string>
+          	<key>CFBundleExecutable</key>
+          	<string>$(EXECUTABLE_NAME)</string>
+          	<key>CFBundleIdentifier</key>
+          	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+          	<key>CFBundleName</key>
+          	<string>$(PRODUCT_NAME)</string>
+          	<key>CFBundlePackageType</key>
+          	<string>XPC!</string>
+          	<key>CFBundleShortVersionString</key>
+          	<string>1.0</string>
+          	<key>CFBundleVersion</key>
+          	<string>1</string>
+          	<key>NSExtension</key>
+          	<dict>
+          		<key>NSExtensionAttributes</key>
+          		<dict>
+          			<key>RPBroadcastProcessMode</key>
+          			<string>RPBroadcastProcessModeSampleBuffer</string>
+          		</dict>
+          		<key>NSExtensionPointIdentifier</key>
+          		<string>com.apple.broadcast-services-upload</string>
+          		<key>NSExtensionPrincipalClass</key>
+          		<string>$(PRODUCT_MODULE_NAME).SampleHandler</string>
+          	</dict>
+          </dict>
+          </plist>
+          SOURCE_END
+          cat > Reader/grid.h <<'SOURCE_END'
+          #include <stdint.h>
+          int32_t grid_read(const uint8_t *pixels, int32_t width,int32_t height,int32_t stride,uint8_t *out);
+          SOURCE_END
+          cat > Reader/grid.c <<'SOURCE_END'
+          #include "grid.h"
+          #include <math.h>
+          int32_t grid_read(const uint8_t *p,int32_t w,int32_t h,int32_t stride,uint8_t *out){
+           if(!p||!out||w<200||h<200||stride<4*w)return 0;
+           int W=w>h?w:h,H=w>h?h:w;
+           if(W<1.55*H)return 0;
+           double step=fmin(H/22.6,W/41.5);
+           for(int flip=0;flip<2;flip++){
+           int count=0,empty=0,valid=1;
+           for(int i=0;i<48;i++){
+           int c[4]={0};
+           for(int a=-3;a<=3;a++)for(int b=-3;b<=3;b++){
+           int x=lround(W*.5+step*(i/6-9.5+a*.075)),y=lround(H/706.+step*(i%6+.5+b*.075));
+           if(flip){x=W-x-1;y=H-y-1;}
+           int u=w>h?x:y,v=w>h?y:h-1-x;
+           if(u<0||v<0||u>=w||v>=h)return 0;
+           const uint8_t *q=p+v*stride+4*u;
+           int r=q[0],g=q[1],bl=q[2];
+           if(r>135&&r-g>55&&r-bl>45)c[1]++;
+           else if(bl>95&&bl-r>60&&bl-g>25)c[2]++;
+           else if(g>95&&g-r>52&&g-bl>12)c[3]++;
+           else if(r>180&&g>180&&bl>180)c[0]++;
+           }
+           if(c[0]>37){empty=1;continue;}
+           int k=c[1]>c[2]?1:2;if(c[3]>c[k])k=3;
+           if(empty||c[k]<33){valid=0;break;}
+           out[count++]=k;
+           }
+           if(valid&&count>=6)return count;
+           }
+           return 0;
+          }
+          SOURCE_END
+          cat > Reader/SampleHandler.swift <<'SOURCE_END'
+          import ReplayKit
+          import CoreImage
+          import UserNotifications
+          final class SampleHandler: RPBroadcastSampleHandler {
+              private let ci = CIContext(options: [.cacheIntermediates:false])
+              private var last = 0.0
+              private var candidate = [UInt8]()
+              private var shown = [UInt8]()
+              override func broadcastStarted(withSetupInfo setupInfo: [String : NSObject]?) {
+                  last = 0; candidate = []; shown = []
+              }
+              override func broadcastPaused() { candidate = [] }
+              override func broadcastResumed() { candidate = [] }
+              override func broadcastFinished() { candidate = []; shown = []; ci.clearCaches() }
+              override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
+                  guard sampleBufferType == .video else { return }
+                  let now = ProcessInfo.processInfo.systemUptime
+                  guard now-last >= 0.9, let buf = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+                  last = now
+                  autoreleasepool {
+                      let im = CIImage(cvPixelBuffer:buf)
+                      let scale = min(1, 1536 / max(im.extent.width, im.extent.height))
+                      let small = im.transformed(by:CGAffineTransform(scaleX:scale,y:scale))
+                      let w = Int(small.extent.width), h = Int(small.extent.height)
+                      guard w>0,h>0 else {return}
+                      var raw = [UInt8](repeating:0,count:w*h*4)
+                      var road = [UInt8](repeating:0,count:48)
+                      let n = raw.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Int in
+                          guard let ptr = bytes.baseAddress else {return 0}
+                          ci.render(small,toBitmap:ptr,rowBytes:w*4,bounds:CGRect(x:0,y:0,width:CGFloat(w),height:CGFloat(h)),format:.RGBA8,colorSpace:CGColorSpaceCreateDeviceRGB())
+                          return Int(grid_read(ptr.assumingMemoryBound(to:UInt8.self),Int32(w),Int32(h),Int32(w*4),&road))
+                      }
+                      guard n>0 else {candidate=[];return}
+                      let values=Array(road.prefix(n))
+                      guard candidate==values else {candidate=values;return}
+                      guard shown != values else {return}
+                      shown=values
+                      let seq=values.filter{$0 != 3}
+                      let notification=UNMutableNotificationContent()
+                      notification.title="路單觀察 · 可見 \(n) 局"
+                      var b=0,p=0
+                      if seq.count>=4 {
+                          for i in 3..<seq.count where seq[(i-3)..<i].elementsEqual(seq.suffix(3)) {
+                              if seq[i]==1 {b+=1} else {p+=1}
+                          }
+                      }
+                      notification.body="同三局排列後，莊 \(b) 次、閒 \(p) 次。歷史樣本，非預測。"
+                      let req=UNNotificationRequest(identifier:"road.latest",content:notification,trigger:nil)
+                      UNUserNotificationCenter.current().add(req) { error in
+                          if error != nil { NSLog("RoadView notification unavailable") }
+                      }
+                  }
+              }
+          }
+          SOURCE_END
+          cat > project.yml <<'SOURCE_END'
+          name: RoadView
+          options:
+            deploymentTarget:
+              iOS: "17.0"
+          settings:
+            base:
+              SWIFT_VERSION: "5.0"
+              TARGETED_DEVICE_FAMILY: "1"
+              MARKETING_VERSION: "1.0"
+              CURRENT_PROJECT_VERSION: "1"
+              RV_ROOT: local.roadview.demo
+          targets:
+            RoadView:
+              type: application
+              platform: iOS
+              sources: [App]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: "$(RV_ROOT)"
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: 路單觀察
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+                  INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+              dependencies:
+                - target: Reader
+                  embed: true
+            Reader:
+              type: app-extension
+              platform: iOS
+              sources: [Reader]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: "$(RV_ROOT).reader"
+                  INFOPLIST_FILE: Reader/Info.plist
+                  APPLICATION_EXTENSION_API_ONLY: YES
+                  SWIFT_OBJC_BRIDGING_HEADER: Reader/grid.h
+                  SKIP_INSTALL: YES
+          schemes:
+            RoadView:
+              build:
+                targets:
+                  RoadView: all
+          SOURCE_END
+          cat > App/Main.swift <<'SOURCE_END'
+          import SwiftUI
+          import ReplayKit
+          import UserNotifications
+          import WebKit
+
+          struct PickerView: UIViewRepresentable {
+              func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
+                  let b = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 52, height: 52))
+                  b.preferredExtension = (Bundle.main.bundleIdentifier ?? "") + ".reader"
+                  b.showsMicrophoneButton = false
+                  return b
+              }
+              func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
+          }
+          struct LocalPage: UIViewRepresentable {
+              func makeUIView(context: Context) -> WKWebView {
+                  let web = WKWebView()
+                  if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
+                      web.loadFileURL(url, allowingReadAccessTo: url)
+                  }
+                  return web
+              }
+              func updateUIView(_ view: WKWebView, context: Context) {}
+          }
+          @main struct RoadViewApp: App {
+              @State private var message = "先允許通知，再按右側廣播按鈕。"
+              var body: some Scene {
+                  WindowGroup {
+                      TabView {
+                          ScrollView {
+                              VStack(alignment: .leading, spacing: 22) {
+                                  Text("路單觀察").font(.largeTitle.bold())
+                                  Text("iPhone 16 Pro  ·  本機測試版").foregroundStyle(.mint)
+                                  Text("系統廣播會接觸整個螢幕。請先隱藏私人通知，結束後立即停止。程式只在記憶體分析影像，不存檔、不上傳，也不接收麥克風資料用於分析。")
+                                  Button("1　允許結果通知") {
+                                      Task { @MainActor in
+                                          let ok = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+                                          message = ok == true ? "可開始廣播，請確定允許橫幅。" : "請到設定 → 通知 → 路單觀察，開啟橫幅。"
+                                      }
+                                  }.buttonStyle(.borderedProminent).tint(.teal)
+                                  HStack {
+                                      Text("2　開始或停止廣播").font(.headline)
+                                      Spacer()
+                                      PickerView().frame(width: 52, height: 52).background(.white,in: Circle())
+                                  }
+                                  Text(message).foregroundStyle(.mint)
+                                  Text("3　切換至橫向畫面").font(.headline)
+                                  Text("保持上方中央的六行珠盤路完整可見。穩定讀到新結果時，嘗試用系統通知顯示可見局數和三局歷史比例。靜音模式、專注模式或遊戲限制可能影響顯示。")
+                                  Text("歷史比例無法判定下一局勝率。下方的截圖工具獨立運作，沒有連接遊戲帳戶。")
+                                      .font(.footnote).foregroundStyle(.secondary)
+                              }.padding(24)
+                          }.tabItem { Label("螢幕廣播", systemImage:"dot.radiowaves.left.and.right") }
+                          LocalPage().tabItem { Label("截圖分析",systemImage:"photo") }
+                      }.preferredColorScheme(.dark)
+                  }
+              }
+          }
+          SOURCE_END
+      - name: Compile iOS device application and ReplayKit extension
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild -project RoadView.xcodeproj -scheme RoadView -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          APP="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/RoadView.app"
+          test -x "$APP/RoadView"
+          test -x "$APP/PlugIns/Reader.appex/Reader"
+          test -f "$APP/index.html"
+          plutil -lint "$APP/Info.plist"
+          plutil -lint "$APP/PlugIns/Reader.appex/Info.plist"
+          mkdir Payload
+          ditto "$APP" Payload/RoadView.app
+          ditto -c -k --keepParent Payload RoadView-Unsigned.ipa
+          unzip -tq RoadView-Unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoadView-Unsigned
+          path: RoadView-Unsigned.ipa
+          retention-days: 5
+          if-no-files-found: error
