@@ -150,15 +150,6 @@ jobs:
           Ft5EpAlWOyqt1CBIT4Gyd4U/HJPH1ASW0zRC4MgDsDOf4d7u7x93fviQt1Hx1jJwv3h8ewdEas5eaQqsZo7y2BQeq/Ie/2EMjkcz
           ojY2oRi1Uj2DenmOqCPT24TfRTEYDsyVMIwAOf00bkkcJhG73KhuzluHo1z0UYKOIgZMtT+D+4HkAIziD/1iPDEh2WLfJZwIDpji
           xlUPuWSrEUEdVe6XFmX3/TO7J15w0KYXZVz6CqrxZPsCVc/ISUrMuSQMjlGvQZ0GQaB5xQC0EZkcZyJOwP6YHQxXQhpKAtldS/jM
-          PART
-      - name: Prepare reader extension and project
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'STATIC_PAGE'
-          import zlib,base64
-          from pathlib import Path
-          Path('App/index.html').write_bytes(zlib.decompress(base64.b64decode(Path('web.part').read_text()+'''
           ZyXplmkUmkEMDGPv9uBYehL/UmBFMWTKEVNWA/ydGfgP9+TUcDcF5Q9pU4U93qPcuzmB1gTDZp+KyoG9UYEcBF0hbBp8xXxKQp63
           QGw5pk4NXqAKlYIpz8AL7wzB13EqjY2PpvCiQzkTxoQubTJQTbsCy1x1Pk8TqYELxxlOsW2BdwzhP0Pc3G9HmhRS6EWQ5Fw0g7eD
           OffN8NZS974ZcWBEvHIU/Kfna3y9Tk857bqzP/RfQoNt1mlHqOcGmrJzyYAYAl7LlpNCviXlFazS8sGYTf++CCkE0pkydOLCXSBi
@@ -185,6 +176,15 @@ jobs:
           6tRrR5Q5dWroyEI0SxCB3CuugKsosyDD3RC2ie8tt77VJy/rrtV7lKubCscUwKwyFT4Cf4/g3zC9YVmInkPwPIHB4erR9ybAJ7Hk
           eXryze49eZHdmBkVTDf4uKzmwy3cbYoyO6cODwzMjCGLg/zORYbj9DCGlzgODPAVTjOD5cGgRUGDSDyWiSRisoyUJpJxs5lgJWTK
           Q3FlLhNshfL4NJMJzoTK+GRRaIWaN1GXBVEAqDktMhvOR2aFD0rJHxFdF0jQEAn4GQX1oHkOCDMRl2kzVA+unGZOguk9AA/fyNDP
+          PART
+      - name: Prepare reader extension and project
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'STATIC_PAGE'
+          import zlib,base64
+          from pathlib import Path
+          Path('App/index.html').write_bytes(zlib.decompress(base64.b64decode(Path('web.part').read_text()+'''
           zGAkPtJDFHTLETSag0Zz8lCKcxt6YwybxyLRJG6Y0xs5fk2O9nzOQgF1SwuUr4/PWK2k00KtMFvBSEI9KmUQ4QMJQf8h0CX0ysDf
           VQlZJZBfwbqac6ZUhynNymPYEGY0OjDgqZkLzzk1w76aGZjhjF2XSAq//V2BRp4IZvUs/GWGIq/ou/IituJKwQZj6V6+QqWNq8ig
           U6SzYTb2O3Uklr2q40xgAjn8amAAnsZI0VLbWAxL5nIWGjXwMIYKlmrS+08lDtR5kIbsRDXqsuwZI04TyWphAf+N+Cfje5OJ+ua5
@@ -250,9 +250,9 @@ jobs:
           	<key>CFBundlePackageType</key>
           	<string>XPC!</string>
           	<key>CFBundleShortVersionString</key>
-          	<string>1.0</string>
+          	<string>1.1</string>
           	<key>CFBundleVersion</key>
-          	<string>1</string>
+          	<string>2</string>
           	<key>NSExtension</key>
           	<dict>
           		<key>NSExtensionAttributes</key>
@@ -286,7 +286,8 @@ jobs:
            int c[4]={0};
            for(int a=-3;a<=3;a++)for(int b=-3;b<=3;b++){
            int x=lround(W*.5+step*(i/6-9.5+a*.075)),y=lround(H/706.+step*(i%6+.5+b*.075));
-           if(flip){x=W-x-1;y=H-y-1;}
+           if(flip==1||flip==3)x=W-x-1;
+           if(flip==1||flip==2)y=H-y-1;
            int u=w>h?x:y,v=w>h?y:h-1-x;
            if(u<0||v<0||u>=w||v>=h)return 0;
            const uint8_t *q=p+v*stride+4*u;
@@ -312,11 +313,33 @@ jobs:
           import UserNotifications
           final class SampleHandler: RPBroadcastSampleHandler {
               private let ci = CIContext(options: [.cacheIntermediates:false])
+              private var sent = false
+              private var missing = 0
+              private var count = 0
+              private var failure = false
+              private let lock = NSLock()
+              private func signal(_ text:String) {
+                  let name = CFNotificationName(rawValue: ("tw.roadview.monitor.v11." + text) as CFString)
+                  CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),name,nil,nil,true)
+              }
+              private func notify(_ title:String,_ body:String){
+                  let n=UNMutableNotificationContent()
+                  n.title=title
+                  n.body=body
+                  n.threadIdentifier="RoadView"
+                  let req=UNNotificationRequest(identifier:UUID().uuidString,content:n,trigger:nil)
+                  UNUserNotificationCenter.current().add(req) { [weak self] error in
+                      guard let self=self else {return}
+                      self.lock.lock()
+                      self.failure = error != nil
+                      self.lock.unlock()
+                  }
+              }
               private var last = 0.0
               private var candidate = [UInt8]()
               private var shown = [UInt8]()
               override func broadcastStarted(withSetupInfo setupInfo: [String : NSObject]?) {
-                  last = 0; candidate = []; shown = []
+                  sent=false; missing=0; count=0; last = 0; candidate = []; shown = []
               }
               override func broadcastPaused() { candidate = [] }
               override func broadcastResumed() { candidate = [] }
@@ -326,6 +349,11 @@ jobs:
                   let now = ProcessInfo.processInfo.systemUptime
                   guard now-last >= 0.9, let buf = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
                   last = now
+                  if !sent {sent=true; notify("路單觀察 · 已收到畫面","畫面已傳入。切到橫向遊戲，保持頂部珠盤路完整。")}
+                  lock.lock()
+                  let failed=failure
+                  lock.unlock()
+                  signal(failed ? "error" : count>0 ? "found" : "frame")
                   autoreleasepool {
                       let im = CIImage(cvPixelBuffer:buf)
                       let scale = min(1, 1536 / max(im.extent.width, im.extent.height))
@@ -339,25 +367,35 @@ jobs:
                           ci.render(small,toBitmap:ptr,rowBytes:w*4,bounds:CGRect(x:0,y:0,width:CGFloat(w),height:CGFloat(h)),format:.RGBA8,colorSpace:CGColorSpaceCreateDeviceRGB())
                           return Int(grid_read(ptr.assumingMemoryBound(to:UInt8.self),Int32(w),Int32(h),Int32(w*4),&road))
                       }
-                      guard n>0 else {candidate=[];return}
+                      guard n>0 else {
+                          candidate=[]
+                          missing+=1
+                          if missing==14 {notify("偵測中 · 尚未定位","近期畫面未讀到完整路單。請確認橫向顯示、頂部未遮擋，至少 6 局。")}
+                          return
+                      }
+                      missing=0
                       let values=Array(road.prefix(n))
                       guard candidate==values else {candidate=values;return}
                       guard shown != values else {return}
                       shown=values
                       let seq=values.filter{$0 != 3}
-                      let notification=UNMutableNotificationContent()
-                      notification.title="路單觀察 · 可見 \(n) 局"
-                      var b=0,p=0
-                      if seq.count>=4 {
-                          for i in 3..<seq.count where seq[(i-3)..<i].elementsEqual(seq.suffix(3)) {
+                      count+=1
+                      signal("found")
+                      func vote(_ k:Int)->(Int,Int){
+                          var b=0,p=0
+                          guard seq.count>k else {return (0,0)}
+                          for i in k..<seq.count where seq[(i-k)..<i].elementsEqual(seq.suffix(k)) {
                               if seq[i]==1 {b+=1} else {p+=1}
                           }
+                          let t=b+p
+                          guard t>=5 else {return (0,t)}
+                          return (5*(b+1)>3*(t+2) ? 1 : (5*(p+1)>3*(t+2) ? 2 : 0),t)
                       }
-                      notification.body="同三局排列後，莊 \(b) 次、閒 \(p) 次。歷史樣本，非預測。"
-                      let req=UNNotificationRequest(identifier:"road.latest",content:notification,trigger:nil)
-                      UNUserNotificationCenter.current().add(req) { error in
-                          if error != nil { NSLog("RoadView notification unavailable") }
-                      }
+                      let a=vote(2),b=vote(3)
+                      let side=a.0==b.0 ? a.0 : 0
+                      let label=["觀望","莊","閒"][side]
+                      let why=min(a.1,b.1)<5 ? "樣本不足" : side==0 ? "未同時達標" : "兩組歷史比例達標"
+                      notify("路單第 "+String(count)+" 次更新 · 模擬 "+label,"可見 "+String(n)+" 局，"+why+"。歷史規則無法預測下一局。")
                   }
               }
           }
@@ -371,8 +409,8 @@ jobs:
             base:
               SWIFT_VERSION: "5.0"
               TARGETED_DEVICE_FAMILY: "1"
-              MARKETING_VERSION: "1.0"
-              CURRENT_PROJECT_VERSION: "1"
+              MARKETING_VERSION: "1.1"
+              CURRENT_PROJECT_VERSION: "2"
               RV_ROOT: local.roadview.demo
           targets:
             RoadView:
@@ -432,7 +470,27 @@ jobs:
               }
               func updateUIView(_ view: WKWebView, context: Context) {}
           }
+          final class Monitor: ObservableObject {
+              @Published var state="等候廣播回報"
+              @Published var updated:Date?
+              init(){
+                  for tag in ["frame","found","error"] {
+                      let name="tw.roadview.monitor.v11."+tag
+                      CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),Unmanaged.passUnretained(self).toOpaque(),{ _, pointer, name, _, _ in
+                          guard let pointer=pointer,let name=name else {return}
+                          let model=Unmanaged<Monitor>.fromOpaque(pointer).takeUnretainedValue()
+                          let key=name.rawValue as String
+                          DispatchQueue.main.async {
+                              model.updated=Date()
+                              model.state=key.hasSuffix("error") ? "收到影像，但通知送出失敗" : key.hasSuffix("found") ? "收到影像，本次曾辨識成功" : "收到影像，等待辨識"
+                          }
+                      },name as CFString,nil,.deliverImmediately)
+                  }
+              }
+              deinit {CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),Unmanaged.passUnretained(self).toOpaque())}
+          }
           @main struct RoadViewApp: App {
+              @StateObject private var monitor=Monitor()
               @State private var message = "先允許通知，再按右側廣播按鈕。"
               var body: some Scene {
                   WindowGroup {
@@ -440,7 +498,7 @@ jobs:
                           ScrollView {
                               VStack(alignment: .leading, spacing: 22) {
                                   Text("路單觀察").font(.largeTitle.bold())
-                                  Text("iPhone 16 Pro  ·  本機測試版").foregroundStyle(.mint)
+                                  Text("1.1  ·  每局通知測試版").foregroundStyle(.mint)
                                   Text("系統廣播會接觸整個螢幕。請先隱藏私人通知，結束後立即停止。程式只在記憶體分析影像，不存檔、不上傳，也不接收麥克風資料用於分析。")
                                   Button("1　允許結果通知") {
                                       Task { @MainActor in
@@ -448,6 +506,20 @@ jobs:
                                           message = ok == true ? "可開始廣播，請確定允許橫幅。" : "請到設定 → 通知 → 路單觀察，開啟橫幅。"
                                       }
                                   }.buttonStyle(.borderedProminent).tint(.teal)
+                                  TimelineView(.periodic(from:.now,by:1)) { clock in
+                                      if let t=monitor.updated {
+                                          Text(clock.date.timeIntervalSince(t)>5 ? "超過 5 秒未收到擴充回報" : monitor.state).foregroundStyle(.orange)
+                                      } else { Text(monitor.state).foregroundStyle(.orange) }
+                                  }
+                                  Button("測試通知 · 點完後回主畫面等 5 秒") {
+                                      let c=UNMutableNotificationContent()
+                                      c.title="路單觀察 · 通知測試"
+                                      c.body="主程式可顯示通知。請另行測試廣播辨識。"
+                                      let t=UNTimeIntervalNotificationTrigger(timeInterval:5,repeats:false)
+                                      UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:"test",content:c,trigger:t)) { e in
+                                          DispatchQueue.main.async { message=e==nil ? "已排程，請回主畫面等 5 秒。" : "無法排程，請檢查通知權限。" }
+                                      }
+                                  }
                                   HStack {
                                       Text("2　開始或停止廣播").font(.headline)
                                       Spacer()
@@ -455,7 +527,7 @@ jobs:
                                   }
                                   Text(message).foregroundStyle(.mint)
                                   Text("3　切換至橫向畫面").font(.headline)
-                                  Text("保持上方中央的六行珠盤路完整可見。穩定讀到新結果時，嘗試用系統通知顯示可見局數和三局歷史比例。靜音模式、專注模式或遊戲限制可能影響顯示。")
+                                  Text("保持上方中央的六行珠盤路完整可見。首次定位及每次穩定讀到新路單後，嘗試發送莊、閒或觀望通知。廣播不用停止，切回此頁等 3 秒可查看本次是否曾辨識成功。靜音模式、專注模式或遊戲限制可能影響顯示。")
                                   Text("歷史比例無法判定下一局勝率。下方的截圖工具獨立運作，沒有連接遊戲帳戶。")
                                       .font(.footnote).foregroundStyle(.secondary)
                               }.padding(24)
