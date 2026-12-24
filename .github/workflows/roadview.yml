@@ -250,9 +250,9 @@ jobs:
           	<key>CFBundlePackageType</key>
           	<string>XPC!</string>
           	<key>CFBundleShortVersionString</key>
-          	<string>1.1</string>
+          	<string>1.2</string>
           	<key>CFBundleVersion</key>
-          	<string>2</string>
+          	<string>3</string>
           	<key>NSExtension</key>
           	<dict>
           		<key>NSExtensionAttributes</key>
@@ -322,10 +322,11 @@ jobs:
                   let name = CFNotificationName(rawValue: ("tw.roadview.monitor.v11." + text) as CFString)
                   CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),name,nil,nil,true)
               }
-              private func notify(_ title:String,_ body:String){
+              private func notify(_ title:String,_ body:String,_ info:[String:String]=[:]){
                   let n=UNMutableNotificationContent()
                   n.title=title
                   n.body=body
+                  n.userInfo=info
                   n.threadIdentifier="RoadView"
                   let req=UNNotificationRequest(identifier:UUID().uuidString,content:n,trigger:nil)
                   UNUserNotificationCenter.current().add(req) { [weak self] error in
@@ -395,7 +396,7 @@ jobs:
                       let side=a.0==b.0 ? a.0 : 0
                       let label=["觀望","莊","閒"][side]
                       let why=min(a.1,b.1)<5 ? "樣本不足" : side==0 ? "未同時達標" : "兩組歷史比例達標"
-                      notify("路單第 "+String(count)+" 次更新 · 模擬 "+label,"可見 "+String(n)+" 局，"+why+"。歷史規則無法預測下一局。")
+                      notify("路單第 "+String(count)+" 次更新 · 模擬 "+label,"可見 "+String(n)+" 局，"+why+"。歷史規則無法預測下一局。",["label":label,"why":why,"road":values.map{String($0)}.joined()])
                   }
               }
           }
@@ -409,14 +410,23 @@ jobs:
             base:
               SWIFT_VERSION: "5.0"
               TARGETED_DEVICE_FAMILY: "1"
-              MARKETING_VERSION: "1.1"
-              CURRENT_PROJECT_VERSION: "2"
+              MARKETING_VERSION: "1.2"
+              CURRENT_PROJECT_VERSION: "3"
               RV_ROOT: local.roadview.demo
           targets:
             RoadView:
               type: application
               platform: iOS
               sources: [App]
+              info:
+                path: App/Info.plist
+                properties:
+                  UIBackgroundModes: [audio]
+                  CFBundleDisplayName: 路單觀察
+                  CFBundleShortVersionString: "1.2"
+                  CFBundleVersion: "3"
+                  UILaunchScreen: {}
+                  UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
               settings:
                 base:
                   PRODUCT_BUNDLE_IDENTIFIER: "$(RV_ROOT)"
@@ -491,6 +501,7 @@ jobs:
               deinit {CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),Unmanaged.passUnretained(self).toOpaque())}
           }
           @main struct RoadViewApp: App {
+              @StateObject private var panel=Panel()
               @StateObject private var monitor=Monitor()
               @State private var message = "先允許通知，再按右側廣播按鈕。"
               @State private var bannerState = "檢查通知設定中"
@@ -501,7 +512,7 @@ jobs:
                           ScrollView {
                               VStack(alignment: .leading, spacing: 22) {
                                   Text("路單觀察").font(.largeTitle.bold())
-                                  Text("1.1  ·  每局通知測試版").foregroundStyle(.mint)
+                                  Text("1.2  ·  子母畫面測試版").foregroundStyle(.mint)
                                   Text("系統廣播會接觸整個螢幕。請先隱藏私人通知，結束後立即停止。程式只在記憶體分析影像，不存檔、不上傳，也不接收麥克風資料用於分析。")
                                   Button("1　允許結果通知") {
                                       Task { @MainActor in
@@ -541,8 +552,12 @@ jobs:
                                       PickerView().frame(width: 52, height: 52).background(.white,in: Circle())
                                   }
                                   Text(message).foregroundStyle(.mint)
-                                  Text("3　切換至橫向畫面").font(.headline)
-                                  Text("保持上方中央的六行珠盤路完整可見。首次定位及每次穩定讀到新路單後，嘗試發送莊、閒或觀望通知。廣播不用停止，切回此頁等 3 秒可查看本次是否曾辨識成功。靜音模式、專注模式或遊戲限制可能影響顯示。")
+                                  Screen(player:panel).aspectRatio(2,contentMode:.fit).frame(maxWidth:320).onAppear {panel.prepare()}
+                                  Button(panel.active ? "關閉小窗" : "3　開啟小窗") {panel.toggle()}.buttonStyle(.borderedProminent)
+                                  Text(panel.status).foregroundStyle(.mint)
+                                  Text("小窗從通知中心讀取本次開啟後的結果，請保留通知。紅莊、藍閒、灰觀望。超過 45 秒改為待更新。秒數停止變動時請忽略畫面。").font(.footnote)
+                                  Text("4　切換至橫向畫面").font(.headline)
+                                  Text("保持上方中央的六行珠盤路完整可見。首次定位及每次穩定讀到新路單後，嘗試發送莊、閒或觀望通知。廣播不用停止，切回此頁等 3 秒可查看本次是否曾辨識成功。")
                                   Text("歷史比例無法判定下一局勝率。下方的截圖工具獨立運作，沒有連接遊戲帳戶。")
                                       .font(.footnote).foregroundStyle(.secondary)
                               }.padding(24)
@@ -550,6 +565,137 @@ jobs:
                           LocalPage().tabItem { Label("截圖分析",systemImage:"photo") }
                       }.preferredColorScheme(.dark)
                   }
+              }
+          }
+          SOURCE_END
+      - name: Prepare video panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p App Reader
+          cat > App/Panel.swift <<'SOURCE_END'
+          import SwiftUI
+          import AVKit
+          import UserNotifications
+
+          struct Screen: UIViewRepresentable {
+              let player: Panel
+              func makeUIView(context: Context) -> UIView { player.view }
+              func updateUIView(_ uiView: UIView, context: Context) {}
+          }
+          final class VideoBox: UIView {
+              override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
+          }
+          final class Panel: NSObject, ObservableObject, AVPictureInPictureControllerDelegate, AVPictureInPictureSampleBufferPlaybackDelegate {
+              let view=VideoBox()
+              var layer:AVSampleBufferDisplayLayer { view.layer as! AVSampleBufferDisplayLayer }
+              private var pip:AVPictureInPictureController?
+              private var timer:Timer?
+              private var latest:UNNotification?
+              private var paused=false
+              private var pending=false
+              private let start=Date()
+              @Published var status="先開始廣播，再開小窗。"
+              @Published var active=false
+              func prepare(){
+                  guard timer==nil else {return}
+                  if AVPictureInPictureController.isPictureInPictureSupported() {
+                      let src=AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer:layer,playbackDelegate:self)
+                      pip=AVPictureInPictureController(contentSource:src)
+                      pip?.delegate=self
+                      pip?.requiresLinearPlayback=true
+                  } else {status="此裝置未支援子母畫面。"}
+                  let t=Timer(timeInterval:1,repeats:true){[weak self] _ in self?.tick()}
+                  timer=t
+                  RunLoop.main.add(t,forMode:.common)
+                  tick()
+              }
+              deinit {timer?.invalidate()}
+              func toggle(){
+                  guard let p=pip else {return}
+                  if p.isPictureInPictureActive {p.stopPictureInPicture();return}
+                  do {
+                      let audio=AVAudioSession.sharedInstance()
+                      try audio.setCategory(.playback,mode:.moviePlayback,options:[.mixWithOthers])
+                      try audio.setActive(true)
+                  } catch {status=error.localizedDescription;return}
+                  paused=false
+                  tick()
+                  if p.isPictureInPicturePossible {p.startPictureInPicture()}
+                  else {status="請讓預覽完整顯示，等 2 秒再按。若持續失敗，請檢查子母畫面設定。"}
+              }
+              func pictureInPictureControllerDidStartPictureInPicture(_ c:AVPictureInPictureController){
+                  active=true;status="已開小窗，可拖到下方角落。"
+              }
+              func pictureInPictureControllerDidStopPictureInPicture(_ c:AVPictureInPictureController){
+                  active=false;paused=false;status="已關閉小窗，廣播需另外停止。"
+                  try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
+              }
+              func pictureInPictureController(_ c:AVPictureInPictureController,failedToStartPictureInPictureWithError error:Error){status=error.localizedDescription}
+              func pictureInPictureController(_ c:AVPictureInPictureController,setPlaying playing:Bool){
+                  paused = !playing
+                  if paused {render(nil,waiting:"已暫停")} else {tick()}
+                  c.invalidatePlaybackState()
+              }
+              func pictureInPictureControllerTimeRangeForPlayback(_ c:AVPictureInPictureController)->CMTimeRange{CMTimeRange(start:.zero,duration:.positiveInfinity)}
+              func pictureInPictureControllerIsPlaybackPaused(_ c:AVPictureInPictureController)->Bool{paused}
+              func pictureInPictureController(_ c:AVPictureInPictureController,didTransitionToRenderSize newRenderSize:CMVideoDimensions){}
+              func pictureInPictureController(_ c:AVPictureInPictureController,skipByInterval skipInterval:CMTime,completionHandler:@escaping ()->Void){completionHandler()}
+              private func tick(){
+                  guard !paused else {return}
+                  render(latest,waiting:"等待路單")
+                  guard !pending else {return}
+                  pending=true
+                  UNUserNotificationCenter.current().getDeliveredNotifications { [weak self] rows in
+                      DispatchQueue.main.async {
+                          guard let self=self else {return}
+                          self.pending=false
+                          self.latest=rows.filter{$0.date>=self.start && $0.request.content.threadIdentifier=="RoadView"}.max{$0.date<$1.date}
+                      }
+                  }
+              }
+              private func render(_ item:UNNotification?,waiting:String){
+                  if layer.status == .failed {layer.flush()}
+                  guard layer.isReadyForMoreMediaData else {return}
+                  var buffer:CVPixelBuffer?
+                  let attrs=[kCVPixelBufferIOSurfacePropertiesKey as String:[: ] as [String:Any]] as CFDictionary
+                  guard CVPixelBufferCreate(nil,640,320,kCVPixelFormatType_32BGRA,attrs,&buffer)==0,let b=buffer else {return}
+                  CVPixelBufferLockBaseAddress(b,[])
+                  if let ctx=CGContext(data:CVPixelBufferGetBaseAddress(b),width:640,height:320,bitsPerComponent:8,bytesPerRow:CVPixelBufferGetBytesPerRow(b),space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue){
+                      ctx.translateBy(x:0,y:320);ctx.scaleBy(x:1,y:-1)
+                      UIGraphicsPushContext(ctx)
+                      let data=item?.request.content.userInfo
+                      let age=Int(-(item?.date.timeIntervalSinceNow ?? 0))
+                      let road=data?["road"] as? String ?? ""
+                      let label=data?["label"] as? String ?? ""
+                      let old=age>45
+                      let colors:[UIColor]=[.darkGray,UIColor(red:0.80,green:0.10,blue:0.18,alpha:1),UIColor(red:0.02,green:0.32,blue:0.82,alpha:1),.systemGreen]
+                      let i=old ? 0 : label=="莊" ? 1 : label=="閒" ? 2 : 0
+                      colors[i].setFill();ctx.fill(CGRect(x:0,y:0,width:640,height:320))
+                      func draw(_ s:String,_ x:CGFloat,_ y:CGFloat,_ size:CGFloat){
+                          (s as NSString).draw(at:CGPoint(x:x,y:y),withAttributes:[.font:UIFont.systemFont(ofSize:size,weight:.bold),.foregroundColor:UIColor.white])
+                      }
+                      let title=old ? "待更新" : label.isEmpty ? waiting : label
+                      draw(title,30,38,title.count==1 ? 150 : title.count==2 ? 110 : 65)
+                      draw(road.isEmpty ? "未定位" : "模擬 · 可見 "+String(road.count)+" 局",326,60,33)
+                      draw(old ? "舊資料" : data?["why"] as? String ?? "等候更新",326,113,30)
+                      draw(item==nil ? "尚無通知" : String(max(0,age))+" 秒前更新",326,164,30)
+                      for (k,ch) in road.suffix(12).enumerated(){
+                          let rect=CGRect(x:CGFloat(27+k*49),y:240,width:39,height:39)
+                          UIColor.white.setFill();ctx.fillEllipse(in:rect)
+                          colors[ch.wholeNumberValue.flatMap{(1...3).contains($0) ? $0:nil} ?? 0].setFill()
+                          ctx.fillEllipse(in:rect.insetBy(dx:4,dy:4))
+                      }
+                      UIGraphicsPopContext()
+                  }
+                  CVPixelBufferUnlockBaseAddress(b,[])
+                  var fmt:CMVideoFormatDescription?
+                  guard CMVideoFormatDescriptionCreateForImageBuffer(allocator:nil,imageBuffer:b,formatDescriptionOut:&fmt)==0,let f=fmt else {return}
+                  var time=CMSampleTimingInfo(duration:CMTime(value:1,timescale:1),presentationTimeStamp:CMClockGetTime(CMClockGetHostTimeClock()),decodeTimeStamp:.invalid)
+                  var sample:CMSampleBuffer?
+                  guard CMSampleBufferCreateReadyWithImageBuffer(allocator:nil,imageBuffer:b,formatDescription:f,sampleTiming:&time,sampleBufferOut:&sample)==0,let s=sample else {return}
+                  if let arr=CMSampleBufferGetSampleAttachmentsArray(s,createIfNecessary:true) as? [NSMutableDictionary] {arr.first?[kCMSampleAttachmentKey_DisplayImmediately]=true}
+                  layer.enqueue(s)
               }
           }
           SOURCE_END
