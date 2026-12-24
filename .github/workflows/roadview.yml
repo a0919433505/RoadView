@@ -640,7 +640,7 @@ jobs:
               func pictureInPictureControllerTimeRangeForPlayback(_ c:AVPictureInPictureController)->CMTimeRange{CMTimeRange(start:.zero,duration:.positiveInfinity)}
               func pictureInPictureControllerIsPlaybackPaused(_ c:AVPictureInPictureController)->Bool{paused}
               func pictureInPictureController(_ c:AVPictureInPictureController,didTransitionToRenderSize newRenderSize:CMVideoDimensions){}
-              func pictureInPictureController(_ c:AVPictureInPictureController,skipByInterval skipInterval:CMTime,completionHandler:@escaping ()->Void){completionHandler()}
+              func pictureInPictureController(_ c:AVPictureInPictureController,skipByInterval skipInterval:CMTime,completion:@escaping ()->Void){completion()}
               private func tick(){
                   guard !paused else {return}
                   render(latest,waiting:"等待路單")
