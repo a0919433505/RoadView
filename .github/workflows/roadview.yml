@@ -7,7 +7,7 @@ name: RoadView Unsigned IPA
 permissions: {}
 jobs:
   compile:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - name: Prepare local source (no Apple credentials)
