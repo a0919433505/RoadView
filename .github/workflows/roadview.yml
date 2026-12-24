@@ -7,7 +7,7 @@ name: RoadView Unsigned IPA
 permissions: {}
 jobs:
   compile:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Prepare local source (no Apple credentials)
@@ -447,6 +447,7 @@ jobs:
           SOURCE_END
           cat > App/Main.swift <<'SOURCE_END'
           import SwiftUI
+          import UIKit
           import ReplayKit
           import UserNotifications
           import WebKit
@@ -492,6 +493,8 @@ jobs:
           @main struct RoadViewApp: App {
               @StateObject private var monitor=Monitor()
               @State private var message = "先允許通知，再按右側廣播按鈕。"
+              @State private var bannerState = "檢查通知設定中"
+              @Environment(\.scenePhase) private var phase
               var body: some Scene {
                   WindowGroup {
                       TabView {
@@ -506,6 +509,18 @@ jobs:
                                           message = ok == true ? "可開始廣播，請確定允許橫幅。" : "請到設定 → 通知 → 路單觀察，開啟橫幅。"
                                       }
                                   }.buttonStyle(.borderedProminent).tint(.teal)
+                                  Text(bannerState).font(.callout)
+                                      .task(id:phase) {
+                                          let settings=await UNUserNotificationCenter.current().notificationSettings()
+                                          if settings.alertSetting != .enabled || settings.alertStyle == .none {
+                                              bannerState="請在通知設定勾選橫幅，並選擇立即傳送。"
+                                          } else {
+                                              bannerState="系統允許提示。若未顯示，請檢查遊戲專注模式與排定摘要。"
+                                          }
+                                      }
+                                  Button("前往 iPhone 通知設定") {
+                                      if let url=URL(string:UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                                  }
                                   TimelineView(.periodic(from:.now,by:1)) { clock in
                                       if let t=monitor.updated {
                                           Text(clock.date.timeIntervalSince(t)>5 ? "超過 5 秒未收到擴充回報" : monitor.state).foregroundStyle(.orange)
